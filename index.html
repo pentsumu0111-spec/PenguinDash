@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐧 ペンギンダッシュ！</title>
+
+<style>
+body{
+    margin:0;
+    background:#87CEEB;
+    overflow:hidden;
+    font-family:sans-serif;
+}
+
+#game{
+    position:relative;
+    width:100vw;
+    height:100vh;
+}
+
+#player{
+    position:absolute;
+    bottom:50px;
+    width:60px;
+    height:60px;
+    font-size:50px;
+}
+
+.item{
+    position:absolute;
+    font-size:40px;
+}
+
+#score,#life,#high,#lastScore{
+    position:absolute;
+    left:10px;
+    color:white;
+    font-size:26px;
+    font-weight:bold;
+    text-shadow:2px 2px 4px black;
+}
+
+#score{top:10px;}
+#life{top:45px;}
+#high{top:80px;}
+#lastScore{top:115px;}
+
+#startScreen{
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,.6);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    z-index:100;
+}
+
+h1{
+    color:white;
+}
+
+button{
+    font-size:22px;
+    padding:10px 20px;
+    margin:5px;
+    border-radius:15px;
+    border:none;
+}
+
+#select{
+    color:white;
+    font-size:22px;
+}
+
+.lock{
+    opacity:.5;
+}
+
+#infoBox{
+    display:none;
+    position:absolute;
+    top:60px;
+    right:10px;
+    width:200px;
+    background:white;
+    color:black;
+    padding:10px;
+    border-radius:12px;
+    z-index:200;
+    font-size:13px;
+    
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+<div id="startScreen">
+<button id="infoButton">📖説明</button>
+
+<div id="infoBox">
+<button id="closeInfo">❌</button>
+
+<h2>🐧 ペンギンダッシュ！</h2>
+<p>
+🐟 魚を取るとスコア+1！<br>
+⭐ スターを取るとスコア+10！<br>
+💣 爆弾に当たるとライフ減少！<br>
+☠️ 危険アイテムは一発ゲームオーバー！<br><br>
+🐧 ペンギンはスコアで解放！<br>
+🐣50点　🤖200点　🧊500点
+</p>
+</div>
+
+<h1>🐧 ペンギンダッシュ！</h1>
+
+<div id="select">
+ペンギン選択
+</div>
+
+<button id="p1">🐧 ノーマル</button>
+<button id="p2">🐣 赤ちゃん 🔒50点</button>
+<button id="p3">🤖 ロボ 🔒200点</button>
+<button id="p4">🧊 氷 🔒500点</button>
+
+<br>
+
+<button id="startButton">
+▶ スタート
+</button>
+
+</div>
+
+
+<div id="score">🐟スコア:0</div>
+<div id="life">❤️❤️❤️</div>
+<div id="high">🏆0</div>
+<div id="lastScore">🏁前回スコア:0</div>
+
+<div id="player">🐧</div>
+
+</div>
+<script>
+
+const player=document.getElementById("player");
+const scoreText=document.getElementById("score");
+const lifeText=document.getElementById("life");
+const highText=document.getElementById("high");
+const lastScoreText=document.getElementById("lastScore");
+
+const startScreen=document.getElementById("startScreen");
+const startButton=document.getElementById("startButton");
+
+const p1=document.getElementById("p1");
+const p2=document.getElementById("p2");
+const p3=document.getElementById("p3");
+const p4=document.getElementById("p4");
+
+
+let score=0;
+let life=3;
+let gameLoop;
+let timeLoop;
+let playTime=0;
+
+let penguin="🐧";
+
+let unlocked=JSON.parse(
+localStorage.getItem("penguins")
+)||{
+baby:false,
+robot:false,
+ice:false
+};
+
+
+let highScore=
+Number(localStorage.getItem("highScore"))||0;
+
+let lastScore=
+Number(localStorage.getItem("lastScore"))||0;
+
+
+highText.textContent="🏆"+highScore;
+lastScoreText.textContent=
+"🏁前回スコア:"+lastScore;
+
+
+
+function updateUnlock(){
+
+if(score>=50){
+unlocked.baby=true;
+}
+
+if(score>=200){
+unlocked.robot=true;
+}
+
+if(score>=500){
+unlocked.ice=true;
+}
+
+
+localStorage.setItem(
+"penguins",
+JSON.stringify(unlocked)
+);
+
+
+p2.textContent=
+unlocked.baby?
+"🐣 赤ちゃん":
+"🐣 赤ちゃん 🔒50点";
+
+p3.textContent=
+unlocked.robot?
+"🤖 ロボ":
+"🤖 ロボ 🔒200点";
+
+p4.textContent=
+unlocked.ice?
+"🧊 氷":
+"🧊 氷 🔒500点";
+
+}
+
+
+updateUnlock();
+
+
+
+p1.onclick=()=>{
+penguin="🐧";
+player.textContent=penguin;
+};
+
+
+p2.onclick=()=>{
+if(unlocked.baby){
+penguin="🐣";
+player.textContent=penguin;
+}
+};
+
+
+p3.onclick=()=>{
+if(unlocked.robot){
+penguin="🤖";
+player.textContent=penguin;
+}
+};
+
+
+p4.onclick=()=>{
+if(unlocked.ice){
+penguin="🧊";
+player.textContent=penguin;
+}
+};
+
+
+
+function movePlayer(x){
+
+let pos=x-30;
+
+if(penguin==="🧊"){
+pos+=10;
+}
+
+pos=Math.max(
+0,
+Math.min(
+innerWidth-60,
+pos
+)
+);
+
+player.style.left=pos+"px";
+
+}
+
+
+movePlayer(innerWidth/2);
+
+
+
+document.addEventListener("touchmove",(e)=>{
+e.preventDefault();
+movePlayer(e.touches[0].clientX);
+},{passive:false});
+
+
+
+function gameOver(){
+
+clearInterval(gameLoop);
+clearInterval(timeLoop);
+
+localStorage.setItem(
+"lastScore",
+score
+);
+
+
+alert(
+"ゲームオーバー！\n\n"+
+"スコア："+score
+);
+
+
+score=0;
+life=3;
+playTime=0;
+
+
+scoreText.textContent="🐟スコア:0";
+lifeText.textContent="❤️❤️❤️";
+
+
+lastScoreText.textContent=
+"🏁前回スコア:"+localStorage.getItem("lastScore");
+
+
+startScreen.style.display="flex";
+
+}
+
+
+
+function createItem(){
+
+const item=document.createElement("div");
+item.className="item";
+
+
+let bombRate=0.33;
+
+if(playTime>30){
+bombRate=0.38;
+}
+
+if(playTime>60){
+bombRate=0.43;
+}
+
+
+
+let r=Math.random();
+let type;
+
+
+if(r<0.57){
+
+type="fish";
+item.textContent="🐟";
+
+}else if(r<0.57+bombRate){
+
+type="bomb";
+item.textContent="💣";
+
+}else if(r<0.95){
+
+type="star";
+item.textContent="⭐";
+
+}else{
+
+type="death";
+item.textContent="☠️";
+
+}
+
+
+
+item.style.left=
+Math.random()*(innerWidth-40)+"px";
+
+item.style.top="-40px";
+
+
+document.getElementById("game")
+.appendChild(item);
+
+
+let y=-40;
+
+
+let fall=setInterval(()=>{
+
+y+=10;
+
+item.style.top=y+"px";
+
+
+if(
+Math.abs(item.offsetLeft-player.offsetLeft)<40 &&
+Math.abs(item.offsetTop-player.offsetTop)<40
+){
+
+
+if(type==="bomb"){
+
+life--;
+lifeText.textContent=
+"❤️".repeat(life);
+
+if(life<=0){
+gameOver();
+}
+
+}
+
+
+else if(type==="death"){
+
+gameOver();
+
+}
+
+
+else if(type==="fish"){
+
+score++;
+
+}
+
+
+else if(type==="star"){
+
+score+=10;
+
+}
+
+
+
+scoreText.textContent=
+"🐟スコア:"+score;
+
+
+updateUnlock();
+
+
+if(score>highScore){
+
+highScore=score;
+
+localStorage.setItem(
+"highScore",
+highScore
+);
+
+highText.textContent=
+"🏆"+highScore;
+
+}
+
+
+
+item.remove();
+clearInterval(fall);
+
+}
+
+
+
+if(y>innerHeight){
+
+item.remove();
+clearInterval(fall);
+
+}
+
+
+},20);
+
+
+}
+
+
+
+startButton.onclick=()=>{
+
+startScreen.style.display="none";
+
+score=0;
+life=3;
+playTime=0;
+
+
+scoreText.textContent="🐟スコア:0";
+lifeText.textContent="❤️❤️❤️";
+
+
+clearInterval(gameLoop);
+clearInterval(timeLoop);
+
+
+gameLoop=setInterval(
+createItem,
+300
+);
+
+
+timeLoop=setInterval(()=>{
+
+playTime++;
+
+},1000);
+
+};
+
+const infoButton=document.getElementById("infoButton");
+const infoBox=document.getElementById("infoBox");
+
+infoButton.onclick=()=>{
+    if(infoBox.style.display==="none"){
+        infoBox.style.display="block";
+    }else{
+        infoBox.style.display="none";
+    }
+};
+const closeInfo=document.getElementById("closeInfo");
+
+closeInfo.onclick=()=>{
+    infoBox.style.display="none";
+};
+
+</script>
+
+</body>
+</html>
+<button id="infoButton">📖説明</button>
+
+<div id="infoBox">
+<h2>🐧 ペンギンダッシュ！</h2>
+<p>
+🐟 魚を取るとスコア+1！<br>
+⭐ スターを取るとスコア+10！<br>
+💣 爆弾に当たるとライフ減少！<br>
+☠️ 危険アイテムは一発ゲームオーバー！<br><br>
+🐧 ペンギンはスコアで解放！<br>
+🐣50点　🤖200点　🧊500点
+</p>
+</div>
