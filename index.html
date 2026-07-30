@@ -92,6 +92,105 @@ button{
     font-size:13px;
     
 }
+/* タイトル画面強化 */
+
+#startScreen{
+    background:linear-gradient(#87CEEB,#dff6ff);
+}
+
+/* タイトル */
+#startScreen h1{
+    font-size:42px;
+    animation:titleFloat 2s infinite ease-in-out;
+    text-shadow:0 0 10px white;
+}
+
+@keyframes titleFloat{
+    0%,100%{
+        transform:translateY(0);
+    }
+    50%{
+        transform:translateY(-10px);
+    }
+}
+
+/* スタートボタン */
+#startButton{
+    background:#4CAF50;
+    color:white;
+    font-size:28px;
+    padding:15px 35px;
+    animation:buttonGlow 1.5s infinite;
+}
+
+@keyframes buttonGlow{
+    0%,100%{
+        transform:scale(1);
+    }
+    50%{
+        transform:scale(1.08);
+    }
+}
+
+/* 雪 */
+.snow{
+    position:absolute;
+    top:-20px;
+    font-size:25px;
+    animation:snowFall linear infinite;
+}
+
+@keyframes snowFall{
+    from{
+        transform:translateY(-20px);
+    }
+    to{
+        transform:translateY(110vh);
+    }
+}
+
+.lock{
+    opacity:1;
+    filter:none;
+
+}
+
+.unlock{
+    opacity:1;
+    filter:none;
+}
+
+.selected{
+    transform:scale(1.1);
+    border:3px solid gold;
+}
+
+.selected{
+    border:4px solid red;
+    box-shadow:0 0 15px red;
+    transform:scale(1.1);
+}
+
+#menuScore{
+    color:white;
+    font-size:22px;
+    font-weight:bold;
+    text-align:center;
+    margin:15px;
+    text-shadow:2px 2px 4px black;
+}
+
+#countdown{
+    position:absolute;
+    top:40%;
+    width:100%;
+    text-align:center;
+    font-size:80px;
+    color:white;
+    text-shadow:0 0 15px black;
+    display:none;
+    z-index:999;
+}
 
 </style>
 </head>
@@ -101,6 +200,10 @@ button{
 <div id="game">
 
 <div id="startScreen">
+<div id="menuScore">
+🏆 ハイスコア:0<br>
+🏁 前回スコア:0
+</div>
 <button id="infoButton">📖説明</button>
 
 <div id="infoBox">
@@ -123,10 +226,32 @@ button{
 ペンギン選択
 </div>
 
-<button id="p1">🐧 ノーマル</button>
-<button id="p2">🐣 赤ちゃん 🔒50点</button>
-<button id="p3">🤖 ロボ 🔒200点</button>
-<button id="p4">🧊 氷 🔒500点</button>
+<div id="penguinSelect">
+
+<button class="penguinCard" id="p1">
+🐧<br>
+ノーマル
+</button>
+
+<button class="penguinCard lock" id="p2">
+🐣<br>
+赤ちゃん<br>
+🔒50点
+</button>
+
+<button class="penguinCard lock" id="p3">
+🤖<br>
+ロボ<br>
+🔒200点
+</button>
+
+<button class="penguinCard lock" id="p4">
+🧊<br>
+氷<br>
+🔒500点
+</button>
+
+</div>
 
 <br>
 
@@ -146,6 +271,31 @@ button{
 
 </div>
 <script>
+function createSnow(){
+
+const snow=document.createElement("div");
+
+snow.className="snow";
+snow.textContent="❄️";
+
+snow.style.left=
+Math.random()*100+"vw";
+
+snow.style.animationDuration=
+(3+Math.random()*5)+"s";
+
+document.getElementById("game")
+.appendChild(snow);
+
+
+setTimeout(()=>{
+snow.remove();
+},8000);
+
+}
+
+
+setInterval(createSnow,300);
 
 const player=document.getElementById("player");
 const scoreText=document.getElementById("score");
@@ -444,6 +594,8 @@ score+=10;
 scoreText.textContent=
 "🐟スコア:"+score;
 
+updatePenguins();
+
 
 updateUnlock();
 
@@ -484,36 +636,69 @@ clearInterval(fall);
 
 }
 
+const menuScore=document.getElementById("menuScore");
 
+function updateMenuScore(){
+    menuScore.innerHTML=
+    "🏆 ハイスコア:"+highScore+
+    "<br>🏁 前回スコア:"+lastScore;
+}
+
+updateMenuScore();
+
+function startGame(){
+
+    startScreen.style.display="none";
+
+    score=0;
+    life=3;
+    playTime=0;
+
+    scoreText.textContent="🐟スコア:0";
+    lifeText.textContent="❤️❤️❤️";
+
+    clearInterval(gameLoop);
+    clearInterval(timeLoop);
+
+    gameLoop=setInterval(createItem,300);
+
+    timeLoop=setInterval(()=>{
+        playTime++;
+    },1000);
+
+}
 
 startButton.onclick=()=>{
 
-startScreen.style.display="none";
+    const countdown=document.getElementById("countdown");
 
-score=0;
-life=3;
-playTime=0;
+    countdown.style.display="block";
 
+    let num=3;
 
-scoreText.textContent="🐟スコア:0";
-lifeText.textContent="❤️❤️❤️";
+    countdown.textContent=num;
 
+    let timer=setInterval(()=>{
 
-clearInterval(gameLoop);
-clearInterval(timeLoop);
+        num--;
 
+        if(num>0){
+            countdown.textContent=num;
 
-gameLoop=setInterval(
-createItem,
-300
-);
+        }else if(num===0){
+            countdown.textContent="GO!";
 
+        }else{
 
-timeLoop=setInterval(()=>{
+            clearInterval(timer);
 
-playTime++;
+            countdown.style.display="none";
 
-},1000);
+            startGame();
+
+        }
+
+    },1000);
 
 };
 
@@ -533,9 +718,41 @@ closeInfo.onclick=()=>{
     infoBox.style.display="none";
 };
 
+function updatePenguins(){
+
+if(score>=50){
+    p2.classList.remove("lock");
+    p2.classList.add("unlock");
+}
+
+if(score>=200){
+    p3.classList.remove("lock");
+    p3.classList.add("unlock");
+}
+
+if(score>=500){
+    p4.classList.remove("lock");
+    p4.classList.add("unlock");
+}
+
+}
+
+const penguins = document.querySelectorAll(".penguinCard");
+
+penguins.forEach(p=>{
+    p.onclick=()=>{
+        penguins.forEach(x=>{
+            x.classList.remove("selected");
+        });
+
+        p.classList.add("selected");
+    };
+});
+
 </script>
 
 </body>
+<div id="countdown"></div>
 </html>
 <button id="infoButton">📖説明</button>
 
